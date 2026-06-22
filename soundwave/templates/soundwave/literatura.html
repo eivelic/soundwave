@@ -1,0 +1,70 @@
+{% extends 'soundwave/base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="display-4 fw-bold text-white mb-2"><i class="bi bi-book-half text-success me-2"></i> Literatura</h1>
+    <p class="text-secondary mb-5">Popis stručne literature, dokumentacije i izvora korištenih prilikom razvoja projekta SoundWave.</p>
+    
+    <div class="row g-4" style="max-width: 1000px;">
+        <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 d-flex flex-column justify-content-between shadow-sm" style="background-color: #181818; border: 1px solid #282828;">
+                <div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 p-3 d-flex align-items-center justify-content-center" style="background-color: #092e20; width: 50px; height: 50px;">
+                            <i class="bi bi-box-seam text-success fs-3"></i>
+                        </div>
+                        <h4 class="fw-bold text-white mb-0">Django Dokumentacija</h4>
+                    </div>
+                    <p class="text-secondary small lh-base">Službeni vodič kroz Django web okvir. Korišten za implementaciju MVT arhitekture, ORM baze podataka, sustava autentifikacije korisnika (User session) i URL usmjeravanja.</p>
+                </div>
+                <a href="https://docs.djangoproject.com/" target="_blank" class="btn btn-sm btn-success rounded-pill mt-3 align-self-start px-4">Otvori dokumentaciju</a>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 d-flex flex-column justify-content-between shadow-sm" style="background-color: #181818; border: 1px solid #282828;">
+                <div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 p-3 d-flex align-items-center justify-content-center" style="background-color: #1f3a52; width: 50px; height: 50px;">
+                            <i class="bi bi-terminal text-info fs-3"></i>
+                        </div>
+                        <h4 class="fw-bold text-white mb-0">Python 3 Dokumentacija</h4>
+                    </div>
+                    <p class="text-secondary small lh-base">Službeni repozitorij znanja za programski jezik Python. Korišten za razumijevanje logike backend skriptiranja, rječnika, listi i integracije s Django ljuskom (Shell).</p>
+                </div>
+                <a href="https://docs.python.org/3/" target="_blank" class="btn btn-sm btn-info text-dark rounded-pill mt-3 align-self-start px-4 fw-bold">Otvori dokumentaciju</a>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 d-flex flex-column justify-content-between shadow-sm" style="background-color: #181818; border: 1px solid #282828;">
+                <div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 p-3 d-flex align-items-center justify-content-center" style="background-color: #311b57; width: 50px; height: 50px;">
+                            <i class="bi bi-bootstrap text-purple fs-3" style="color: #7952b3;"></i>
+                        </div>
+                        <h4 class="fw-bold text-white mb-0">Bootstrap 5 Vodič</h4>
+                    </div>
+                    <p class="text-secondary small lh-base">Framework za responzivni CSS dizajn. Korišten za postizanje modernog Spotify tamnog izgleda kroz Grid sustav, Flexbox poravnanja, gumbe, kartice i ikone.</p>
+                </div>
+                <a href="https://getbootstrap.com/docs/5.3/" target="_blank" class="btn btn-sm text-white rounded-pill mt-3 align-self-start px-4" style="background-color: #7952b3;">Otvori dokumentaciju</a>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="p-4 rounded-4 h-100 d-flex flex-column justify-content-between shadow-sm" style="background-color: #181818; border: 1px solid #282828;">
+                <div>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-3 p-3 d-flex align-items-center justify-content-center" style="background-color: #2b2b2b; width: 50px; height: 50px;">
+                            <i class="bi bi-globe text-warning fs-3"></i>
+                        </div>
+                        <h4 class="fw-bold text-white mb-0">MDN Web Docs (JavaScript)</h4>
+                    </div>
+                    <p class="text-secondary small lh-base">Korišteno za manipulaciju ugrađenim HTML5 `<audio>` elementom, asinkrono dohvaćanje pjesama (Fetch API) u JSON formatu i upravljanje stanjima playera.</p>
+                </div>
+                <a href="https://developer.mozilla.org/" target="_blank" class="btn btn-sm btn-outline-warning rounded-pill mt-3 align-self-start px-4">Otvori dokumentaciju</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends 'soundwave/base.html' %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">Pretraži glazbu</h2>
+
+<form action="{% url 'pretraga' %}" method="GET" class="mb-5">
+    <div style="max-width: 500px; position: relative;">
+        <i class="bi bi-search" style="position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: #b3b3b3;"></i>
+        <input type="text" name="pojam" class="form-control" placeholder="Što želiš slušati?" value="{{ pojam }}" autocomplete="off" style="background-color: #2a2a2a; border: none; color: white; border-radius: 30px; padding: 12px 25px 12px 50px;">
+    </div>
+</form>
+
+<h5 class="fw-bold mb-3">{% if pojam %}Rezultati pretrage{% else %}Preporučene pjesme{% endif %}</h5>
+
+<div class="d-flex flex-column gap-1" style="max-width: 900px;">
+    {% if not pjesme %}
+        <div class="text-secondary py-4 text-center">
+            <i class="bi bi-emoji-frown fs-2 d-block mb-2"></i> Nema rezultata za traženi pojam.
+        </div>
+    {% else %}
+        {% for p in pjesme %}
+            <div class="song-row d-flex align-items-center justify-content-between p-2 rounded gumb-sviraj" 
+                 data-pjesma-id="{{ p.id }}" 
+                 style="cursor: pointer; transition: background-color 0.2s;">
+                 
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-secondary fw-bold" style="width: 20px;">{{ forloop.counter }}</span>
+                    <img src="{{ p.slika_albuma }}" class="rounded" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/40?text=M'">
+                    <div>
+                        <div class="fw-bold text-white mb-0">{{ p.naslov }}</div>
+                        <div class="text-secondary small">
+                            <a href="{% url 'profil_izvodjaca' p.izvodjac.id %}" class="text-secondary text-decoration-none" style="text-decoration: underline;" onclick="event.stopPropagation();">
+                                {{ p.izvodjac.ime }}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-4">
+                    <span class="text-secondary small">{{ p.trajanje }}</span>
+                    
+                    <button type="button" 
+                            class="btn-srce gumb-lajk {% if p.id in lajkane_pjesme_ids %}aktivno{% endif %}" 
+                            data-pjesma-id="{{ p.id }}"
+                            title="Dodaj u omiljene"
+                            onclick="event.stopPropagation();"
+                            style="background: none; border: none; color: inherit;">
+                        <i class="bi {% if p.id in lajkane_pjesme_ids %}bi-heart-fill text-success{% else %}bi-heart{% endif %}"></i>
+                    </button>
+
+                    <div class="dropdown" onclick="event.stopPropagation();">
+                        <button class="btn-plus" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Dodaj u album" style="background: none; border: none; color: inherit;">
+                            <i class="bi bi-plus-circle"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow-lg p-2">
+                            <li class="dropdown-header text-secondary small px-2">Dodaj u tvoj album:</li>
+                            
+                            {% if korisnikovi_albumi %}
+                                {% for album in korisnikovi_albumi %}
+                                    <li>
+                                        <form action="{% url 'pretraga' %}{% if pojam %}?pojam={{ pojam }}{% endif %}" method="POST" class="m-0">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="pjesma_id" value="{{ p.id }}">
+                                            <input type="hidden" name="album_id" value="{{ album.id }}">
+                                            <button type="submit" name="dodaj_u_album" class="dropdown-item small text-white py-1 rounded">
+                                                <i class="bi bi-folder2 me-2 text-success"></i>{{ album.naziv }}
+                                            </button>
+                                        </form>
+                                    </li>
+                                {% endfor %}
+                                <li><hr class="dropdown-divider border-secondary opacity-25"></li>
+                            {% endif %}
+
+                            <li class="px-2 py-1">
+                                <form action="{% url 'pretraga' %}{% if pojam %}?pojam={{ pojam }}{% endif %}" method="POST" class="m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="pjesma_id" value="{{ p.id }}">
+                                    <div class="text-secondary mb-1" style="font-size: 0.75rem;">Ili kreiraj novi album:</div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="novi_album_naziv" class="form-control bg-dark text-white border-secondary" placeholder="Naziv..." style="font-size: 0.8rem;" required>
+                                        <button class="btn btn-success btn-sm" type="submit" name="kreiraj_i_dodaj"><i class="bi bi-check"></i></button>
+                                    </div>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 1. RUKOVANJE LAJKANJEM (SRCE)
+document.querySelectorAll('.gumb-lajk').forEach(gumb => {
+    gumb.addEventListener('click', function(e) {
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        const podaci = new URLSearchParams();
+        podaci.append('pjesma_id', pjesmaId);
+
+        fetch("{% url 'api_omiljene' %}", {
+            method: 'POST',
+            body: podaci,
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded', 
+                'X-CSRFToken': "{{ csrf_token }}" 
+            }
+        })
+        .then(odgovor => odgovor.json())
+        .then(rezultat => {
+            if (rezultat.uspjeh) {
+                const ikona = this.querySelector('i');
+                if (rezultat.akcija === 'dodano') {
+                    this.classList.add('aktivno');
+                    ikona.className = 'bi bi-heart-fill text-success';
+                } else if (rezultat.akcija === 'uklonjeno') {
+                    this.classList.remove('aktivno');
+                    ikona.className = 'bi bi-heart';
+                }
+            } else {
+                alert('Sustav javlja grešku: ' + rezultat.poruka);
+            }
+        })
+        .catch(greška => {
+            console.error('AJAX Greška:', greška);
+        });
+    });
+});
+
+// 2. REPRODUKCIJA PJESME (KLIK NA REDAK) - DODANO!
+document.querySelectorAll('.gumb-sviraj').forEach(redak => {
+    redak.addEventListener('click', function() {
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        
+        fetch(`/dohvati-pjesme/?pjesma_id=${pjesmaId}`)
+        .then(res => res.json())
+        .then(data => {
+            const player = document.getElementById('audio-player') || document.querySelector('audio');
+            
+            if (player) {
+                if (data.pjesme && data.pjesme.length > 0) {
+                    player.src = data.pjesme[0].datoteka || data.pjesme[0].url || data.pjesme[0].audio;
+                } else {
+                    player.src = data.datoteka || data.url || data.audio || data.audio_file;
+                }
+                
+                player.play()
+                .then(() => {
+                    console.log("Reprodukcija pokrenuta iz pretrage!");
+                    
+                    // Ažuriranje mini playera na dnu ekrana ako postoji
+                    const trenutniNaslov = document.getElementById('player-naslov');
+                    const trenutniIzvodjac = document.getElementById('player-izvodjac');
+                    const trenutnaSlika = document.getElementById('player-slika');
+                    
+                    if (trenutniNaslov) trenutniNaslov.textContent = data.naslov || (data.pjesme && data.pjesme[0].naslov);
+                    if (trenutniIzvodjac) trenutniIzvodjac.textContent = data.izvodjac || (data.pjesme && data.pjesme[0].izvodjac);
+                    if (trenutnaSlika) trenutnaSlika.src = data.slika_albuma || (data.pjesme && data.pjesme[0].slika_albuma);
+                })
+                .catch(err => console.error("Greška pri reprodukciji audio zapisa:", err));
+            } else {
+                console.error("Audio player element nije pronađen.");
+            }
+        })
+        .catch(err => console.error("Greška pri dohvaćanju pjesme:", err));
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'soundwave/base.html' %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 1200px;">
+    
+    <div class="d-flex align-items-end gap-4 mb-5 mt-4 flex-wrap flex-md-nowrap">
+        <div class="rounded shadow-lg d-flex align-items-center justify-content-center bg-gradient" 
+             style="background: linear-gradient(135deg, #282828, #181818); width: 230px; height: 230px; min-width: 230px; border: 1px solid rgba(255,255,255,0.05);">
+            {% if je_omiljeni %}
+                <i class="bi bi-heart-fill text-success" style="font-size: 5.5rem;"></i>
+            {% else %}
+                <i class="bi bi-collection-fill text-success" style="font-size: 5.5rem;"></i>
+            {% endif %}
+        </div>
+        <div class="mb-2">
+            <span class="text-uppercase small fw-bold text-secondary tracking-wider">Javna playlista</span>
+            <h1 class="display-1 fw-black text-white my-1" style="font-weight: 800; letter-spacing: -1px;">{{ album.naziv }}</h1>
+            <div class="d-flex align-items-center gap-2 text-secondary small mt-3">
+                <span class="text-white fw-bold">
+                    <i class="bi bi-person-circle text-success me-1"></i> {{ album.korisnik.username }}
+                </span>
+                <span>&bull;</span>
+                <span class="text-light">{{ pjesme.count }} pjesama</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row text-secondary small text-uppercase px-3 pb-2 mb-3 border-bottom border-secondary border-opacity-25 fw-bold align-items-center" style="letter-spacing: 1px; margin: 0;">
+        <div style="width: 50px;" class="text-center">#</div>
+        <div class="col-5 ps-3 text-start">Naslov</div>
+        <div class="col-4 text-start">Izvođač</div>
+        <div class="col text-end pe-2"><i class="bi bi-clock fs-6"></i></div>
+    </div>
+
+    <div class="d-flex flex-column gap-1">
+        {% for pjesma in pjesme %}
+            <div class="song-row text-white px-3 py-2 rounded-3 row align-items-center gumb-sviraj" 
+                 data-pjesma-id="{{ pjesma.id }}" 
+                 style="background-color: transparent; margin: 0; cursor: pointer;">
+                
+                <div style="width: 50px;" class="text-center p-0">
+                    <span class="text-secondary fw-bold brojac-pjesme">{{ forloop.counter }}</span>
+                </div>
+                
+                <div class="col-5 d-flex align-items-center min-w-0 ps-3">
+                    <img src="{{ pjesma.slika_albuma }}" class="rounded shadow-sm me-3" alt="" style="width: 40px; height: 40px; min-width: 40px; object-fit: cover;">
+                    <div class="text-truncate pe-2">
+                        <span class="fw-bold d-block text-white text-truncate">{{ pjesma.naslov }}</span>
+                        <span class="text-secondary small d-block d-md-none text-truncate">{{ pjesma.izvodjac.ime }}</span>
+                    </div>
+                </div>
+
+                <div class="col-4 text-secondary text-truncate d-none d-md-block text-start p-0">
+                    <a href="{% url 'profil_izvodjaca' pjesma.izvodjac.id %}" class="text-secondary text-decoration-none" style="text-decoration: underline; position: relative; z-index: 10;" onclick="event.stopPropagation();">
+                        {{ pjesma.izvodjac.ime }}
+                    </a>
+                </div>
+
+                <div class="col d-flex align-items-center justify-content-end gap-3 p-0" style="position: relative; z-index: 10;">
+                    {% if je_omiljeni %}
+                        <button type="button" class="btn-srce gumb-lajk" data-pjesma-id="{{ pjesma.id }}" title="Ukloni iz omiljenih" style="background: none; border: none; cursor: pointer; padding: 0;" onclick="event.stopPropagation();">
+                            <i class="bi bi-heart-fill text-success fs-5"></i>
+                        </button>
+                    {% else %}
+                        <button type="button" class="gumb-ukloni-iz-albuma" data-pjesma-id="{{ pjesma.id }}" data-album-id="{{ album.id }}" title="Ukloni iz albuma" style="background: none; border: none; cursor: pointer; padding: 0; color: #b3b3b3; font-size: 1.1rem; transition: 0.2s;" onclick="event.stopPropagation();">
+                            <i class="bi bi-x-circle fs-5"></i>
+                        </button>
+                    {% endif %}
+                    <span class="text-secondary small pe-2" style="min-width: 40px; text-align: right; pointer-events: none;">{{ pjesma.trajanje }}</span>
+                </div>
+
+            </div>
+        {% empty %}
+            <div class="p-5 text-center rounded-4 mt-3" style="background-color: #181818; border: 1px dashed rgba(255,255,255,0.1);">
+                <i class="bi bi-heartbreak text-secondary display-3 mb-3 d-block"></i>
+                <h5 class="text-white fw-bold">Nema pjesama</h5>
+                <p class="text-secondary small mb-0">Otiđi na pretragu i dodaj pjesme u ovaj album.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 1. SRCE - UKLANJANJE IZ OMILJENIH (samo u albumu "Omiljene pjesme")
+document.querySelectorAll('.gumb-lajk').forEach(gumb => {
+    gumb.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        const redak = this.closest('.song-row');
+        
+        const podaci = new URLSearchParams();
+        podaci.append('pjesma_id', pjesmaId);
+
+        fetch("{% url 'api_omiljene' %}", {
+            method: 'POST',
+            body: podaci,
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded', 
+                'X-CSRFToken': "{{ csrf_token }}" 
+            }
+        })
+        .then(odgovor => odgovor.json())
+        .then(rezultat => {
+            if (rezultat.uspjeh) {
+                redak.style.opacity = '0';
+                redak.style.transform = 'scale(0.98)';
+                redak.style.transition = 'all 0.25s ease';
+                setTimeout(() => {
+                    redak.remove();
+                    document.querySelectorAll('.brojac-pjesme').forEach((brojac, index) => {
+                        brojac.textContent = index + 1;
+                    });
+                    if (document.querySelectorAll('.song-row').length === 0) location.reload();
+                }, 250);
+            } else {
+                alert('Sustav javlja grešku: ' + rezultat.poruka);
+            }
+        })
+        .catch(greška => console.error('AJAX Greška:', greška));
+    });
+});
+
+// 2. X GUMB - UKLANJANJE IZ OVOG ALBUMA (za sve ostale albume)
+document.querySelectorAll('.gumb-ukloni-iz-albuma').forEach(gumb => {
+    gumb.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        const albumId = this.getAttribute('data-album-id');
+        const redak = this.closest('.song-row');
+        
+        const podaci = new URLSearchParams();
+        podaci.append('pjesma_id', pjesmaId);
+        podaci.append('album_id', albumId);
+
+        fetch("{% url 'api_ukloni_iz_albuma' %}", {
+            method: 'POST',
+            body: podaci,
+            headers: { 
+                'Content-Type': 'application/x-www-form-urlencoded', 
+                'X-CSRFToken': "{{ csrf_token }}" 
+            }
+        })
+        .then(odgovor => odgovor.json())
+        .then(rezultat => {
+            if (rezultat.uspjeh) {
+                redak.style.opacity = '0';
+                redak.style.transform = 'scale(0.98)';
+                redak.style.transition = 'all 0.25s ease';
+                setTimeout(() => {
+                    redak.remove();
+                    document.querySelectorAll('.brojac-pjesme').forEach((brojac, index) => {
+                        brojac.textContent = index + 1;
+                    });
+                    if (document.querySelectorAll('.song-row').length === 0) location.reload();
+                }, 250);
+            } else {
+                alert('Greška: ' + rezultat.poruka);
+            }
+        })
+        .catch(greška => console.error('AJAX Greška:', greška));
+    });
+});
+
+// 3. REPRODUKCIJA PJESME (KLIK NA REDAK)
+document.querySelectorAll('.gumb-sviraj').forEach(redak => {
+    redak.addEventListener('click', function(e) {
+        if (e.target.closest('a') || e.target.closest('.gumb-lajk') || e.target.closest('.gumb-ukloni-iz-albuma')) {
+            return;
+        }
+
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        const player = document.getElementById('glavni-audio');
+        
+        if (player && player.dataset.trenutnaPjesmaId === pjesmaId) {
+            if (typeof prebaciPlayPause === "function") prebaciPlayPause();
+            return;
+        }
+        
+        fetch(`/dohvati-pjesme/?pjesma_id=${pjesmaId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (player && data.putanja_audia) {
+                player.src = data.putanja_audia;
+                player.dataset.trenutnaPjesmaId = pjesmaId;
+                player.load();
+                player.play()
+                .then(() => {
+                    document.getElementById('player-naslov').textContent = data.naslov;
+                    document.getElementById('player-izvodjac').textContent = data.izvodjac;
+                    document.getElementById('ukupno-vrijeme').textContent = data.trajanje;
+                    document.getElementById('player-slika-kontejner').innerHTML = 
+                        `<img src="${data.slika_albuma}" style="width: 56px; height: 56px; object-fit: cover;" class="rounded">`;
+                })
+                .catch(err => console.error("Greška pri pokretanju audija:", err));
+            }
+        })
+        .catch(err => console.error("Greška pri dohvaćanju pjesme:", err));
+    });
+});
+</script>
+{% endblock %}

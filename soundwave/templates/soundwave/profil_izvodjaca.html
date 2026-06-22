@@ -1,0 +1,114 @@
+{% extends 'soundwave/base.html' %}
+{% load humanize %}
+{% block content %}
+<div class="position-relative rounded-4 mb-4 overflow-hidden shadow-lg" 
+     style="height: 300px; background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(18,18,18,0.95)), url('{{ izvodjac.slika }}') center/cover no-repeat;">
+    
+    <div class="position-absolute bottom-0 start-0 p-4 w-100 d-flex flex-column justify-content-end" style="height: 100%;">
+        <span class="text-info small fw-bold text-uppercase mb-2">
+            <i class="bi bi-patch-check-fill text-primary"></i> Potvrđeni izvođač
+        </span>
+        <h1 class="display-3 fw-bold text-white mb-2" style="letter-spacing: -1px;">{{ izvodjac.ime }}</h1>
+        <p class="text-light opacity-75 mb-0 fs-6">
+            <i class="bi bi-people-fill me-2 text-success"></i><strong>{{ izvodjac.broj_slusatelja|intcomma }}</strong> mjesečnih slušatelja
+        </p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h4 class="fw-bold mb-4 text-white">Popularno</h4>
+        <div class="d-flex flex-column gap-1">
+            {% for p in pjesme %}
+                <div class="song-row gumb-sviraj d-flex align-items-center justify-content-between p-2 rounded-3" 
+                     data-pjesma-id="{{ p.id }}"
+                     style="cursor: pointer;">
+                    <div class="d-flex align-items-center gap-3" style="pointer-events: none;">
+                        <span class="text-secondary fw-bold" style="width: 25px; text-align: center;">{{ forloop.counter }}</span>
+                        <img src="{{ p.slika_albuma }}" class="rounded shadow-sm" style="width: 45px; height: 45px; object-fit: cover;">
+                        <div>
+                            <div class="fw-bold text-white small mb-0">{{ p.naslov }}</div>
+                            <div class="text-secondary" style="font-size: 0.75rem;">{{ izvodjac.ime }}</div>
+                        </div>
+                    </div>
+                    <span class="text-secondary small px-3" style="pointer-events: none;"><i class="bi bi-clock me-1"></i>{{ p.trajanje }}</span>
+                </div>
+            {% empty %}
+                <div class="text-secondary py-3">Ovaj izvođač trenutno nema učitanih pjesama.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <h4 class="fw-bold mb-4 text-white">O izvođaču</h4>
+        <div class="card border-0 rounded-4 overflow-hidden position-relative p-4" 
+             style="background: linear-gradient(135deg, #1e1e1e, #2a2a2a); border: 1px solid #333 !important; min-height: 250px;">
+            
+            <div class="position-absolute opacity-10 end-0 bottom-0" style="transform: translate(10%, 10%); pointer-events: none;">
+                <i class="bi bi-music-note-beamed d-none" style="font-size: 10rem; color: #fff;"></i>
+            </div>
+
+            <div class="position-relative z-1 d-flex flex-column h-100 justify-content-between">
+                <div>
+                    <span class="badge bg-success rounded-pill mb-3 px-3 py-1" style="font-size: 0.75rem;">BIOGRAFIJA</span>
+                    {% if izvodjac.slika %}
+                        <div class="mb-3 text-center">
+                            <img src="{{ izvodjac.slika }}" alt="{{ izvodjac.ime }}" 
+                                 class="rounded-circle shadow" 
+                                 style="width: 90px; height: 90px; object-fit: cover; border: 3px solid #1DB954;">
+                        </div>
+                    {% endif %}
+                    <p class="text-light lh-base small" style="letter-spacing: 0.2px; text-align: justify;">
+                        {% if izvodjac.biografija %}
+                            {{ izvodjac.biografija }}
+                        {% else %}
+                            Detaljna biografija za ovog izvođača trenutno se priprema.
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                    <span class="text-secondary small">Izvor podataka: SoundWave API</span>
+                    <i class="bi bi-info-circle text-secondary fs-5"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.gumb-sviraj').forEach(redak => {
+    redak.addEventListener('click', function(e) {
+        const pjesmaId = this.getAttribute('data-pjesma-id');
+        const player = document.getElementById('glavni-audio');
+
+        if (player && player.dataset.trenutnaPjesmaId === pjesmaId) {
+            if (typeof prebaciPlayPause === "function") prebaciPlayPause();
+            return;
+        }
+
+        fetch(`/dohvati-pjesme/?pjesma_id=${pjesmaId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (player && data.putanja_audia) {
+                player.src = data.putanja_audia;
+                player.dataset.trenutnaPjesmaId = pjesmaId;
+                player.load();
+                player.play()
+                .then(() => {
+                    document.getElementById('player-naslov').textContent = data.naslov;
+                    document.getElementById('player-izvodjac').textContent = data.izvodjac;
+                    document.getElementById('ukupno-vrijeme').textContent = data.trajanje;
+                    document.getElementById('player-slika-kontejner').innerHTML =
+                        `<img src="${data.slika_albuma}" style="width: 56px; height: 56px; object-fit: cover;" class="rounded">`;
+                })
+                .catch(err => console.error("Greška pri pokretanju audija:", err));
+            }
+        })
+        .catch(err => console.error("Greška:", err));
+    });
+});
+</script>
+{% endblock %}

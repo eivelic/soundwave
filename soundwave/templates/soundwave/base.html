@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundWave - Slušaj glazbu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; overflow-x: hidden; }
+        
+        .sidebar { 
+            background-color: #000000; 
+            width: 240px; 
+            height: 100vh; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            padding: 20px; 
+            padding-bottom: 110px; 
+            z-index: 999; 
+            box-sizing: border-box;
+        }
+        
+        .sidebar a { color: #b3b3b3; text-decoration: none; font-weight: bold; transition: 0.2s; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; }
+        
+        .main-content { 
+            min-height: 100vh; 
+            background: linear-gradient(to bottom, #222222, #121212); 
+            padding: 30px; 
+            padding-bottom: 120px; 
+            box-sizing: border-box; 
+        }
+        
+        .song-card { background-color: #181818; border: none; transition: 0.3s; cursor: pointer; }
+        .song-card:hover { background-color: #282828; transform: translateY(-5px); }
+        .song-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; border-radius: 5px; transition: 0.2s; }
+        .song-row:hover { background-color: rgba(255,255,255,0.1); }
+        .btn-srce { background: none; border: none; color: #b3b3b3; transition: 0.2s; font-size: 1.2rem; padding: 0; cursor: pointer; }
+        .btn-srce:hover, .btn-srce.aktivno { color: #1DB954; }
+        .btn-plus { background: none; border: none; color: #b3b3b3; transition: 0.2s; font-size: 1.2rem; padding: 0; cursor: pointer; }
+        .btn-plus:hover { color: #fff; }
+        .dropdown-menu-dark { background-color: #282828; border: 1px solid #404040; width: 220px; }
+        .dropdown-item:hover { background-color: #1DB954; color: black !important; }
+        .btn-aktivno { color: #1DB954 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar d-flex flex-column justify-content-between">
+        <div>
+            <h3 class="text-success fw-bold mb-4"><i class="bi bi-waveform"></i> SoundWave</h3>
+            <ul class="nav flex-column gap-3">
+                <li class="nav-item"><a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}"><i class="bi bi-house-door-fill me-2"></i> Početna</a></li>
+                <li class="nav-item"><a href="{% url 'pretraga' %}" class="{% if request.resolver_match.url_name == 'pretraga' %}active{% endif %}"><i class="bi bi-search me-2"></i> Pretraga</a></li>
+                <li class="nav-item"><a href="{% url 'popis_albuma' %}" class="{% if request.resolver_match.url_name == 'popis_albuma' %}active{% endif %}"><i class="bi bi-journal-album me-2"></i> Albumi</a></li>
+                <li class="nav-item"><a href="{% url 'popis_literature' %}" class="{% if request.resolver_match.url_name == 'popis_literature' %}active{% endif %}"><i class="bi bi-book-half me-2"></i> Literatura</a></li>
+            </ul>
+        </div>
+        
+        <div>
+            <div class="text-secondary small mb-2">Prijavljen kao:</div>
+            <div class="fw-bold text-white mb-3 text-truncate"><i class="bi bi-person-circle me-1"></i> {{ request.user.username }}</div>
+            <form action="{% url 'logout' %}" method="post" style="display: inline; width: 100%;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger w-100 rounded-pill py-2">Odjavi se</button>
+            </form>
+            
+            <div class="pt-3 border-top border-secondary border-opacity-25" style="font-size: 0.7rem; color: #6a6a6a; letter-spacing: 0.3px;">
+                <p class="mb-1">&copy; 2026 SoundWave Music.</p>
+                <p class="mb-0">All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content" style="margin-left: 240px !important;">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show small py-2 mb-4" role="alert" style="max-width: 900px;">
+                    {{ message }}
+                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <div class="music-player d-flex align-items-center justify-content-between px-4" style="background-color: #181818; border-top: 1px solid #282828; height: 90px; width: 100%; position: fixed; bottom: 0; left: 0; z-index: 1000;">
+        <audio id="glavni-audio" src=""></audio>
+
+        <div class="d-flex align-items-center" style="width: 30%;">
+            <div id="player-slika-kontejner" class="bg-dark text-secondary rounded d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; flex-shrink: 0;">
+                <i class="bi bi-music-note-beamed fs-4"></i>
+            </div>
+            <div class="ms-3 text-truncate">
+                <div class="fw-bold text-white small text-truncate" id="player-naslov">Nijedna pjesma</div>
+                <div class="text-secondary text-truncate" id="player-izvodjac" style="font-size: 0.8rem;">Odaberi pjesmu</div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column align-items-center" style="width: 40%;">
+            <div class="d-flex align-items-center gap-3 mb-1">
+                <button class="btn text-secondary btn-sm" id="gumb-shuffle"><i class="bi bi-shuffle fs-5"></i></button>
+                <button class="btn text-white btn-sm" id="gumb-prethodna"><i class="bi bi-skip-start-fill fs-4"></i></button>
+                <button class="btn btn-light rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" id="gumb-play">
+                    <i class="bi bi-play-fill text-black fs-4" id="ikona-play"></i>
+                </button>
+                <button class="btn text-white btn-sm" id="gumb-iduca"><i class="bi bi-skip-end-fill fs-4"></i></button>
+                <button class="btn text-secondary btn-sm" id="gumb-loop"><i class="bi bi-repeat fs-5"></i></button>
+            </div>
+            <div class="d-flex align-items-center gap-2 w-100 justify-content-center">
+                <span class="text-secondary small" id="trenutno-vrijeme">0:00</span>
+                <div class="progress w-75" style="height: 5px; background-color: #4d4d4d; cursor: pointer;" id="progres-kontejner">
+                    <div class="progress-bar bg-light" id="progres-bar" style="width: 0%"></div>
+                </div>
+                <span class="text-secondary small" id="ukupno-vrijeme">0:00</span>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-end gap-3 text-secondary" style="width: 30%;">
+            <i class="bi bi-volume-up fs-5 text-white" id="ikona-glasnoce"></i>
+            <div class="progress" style="width: 100px; height: 5px; background-color: #4d4d4d; cursor: pointer;" id="glasnoca-kontejner">
+                <div class="progress-bar bg-success" id="glasnoca-bar" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const audio = document.getElementById('glavni-audio');
+        const gumbPlay = document.getElementById('gumb-play');
+        const ikonaPlay = document.getElementById('ikona-play');
+        const progresBar = document.getElementById('progres-bar');
+        const progresKontejner = document.getElementById('progres-kontejner');
+        const trenutnoVrijemeTxt = document.getElementById('trenutno-vrijeme');
+        const glasnocaKontejner = document.getElementById('glasnoca-kontejner');
+        const glasnocaBar = document.getElementById('glasnoca-bar');
+
+        function formatirajVrijeme(sekunde) {
+            if (isNaN(sekunde)) return "0:00";
+            const m = Math.floor(sekunde / 60);
+            const s = Math.floor(sekunde % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function prebaciPlayPause() {
+            if (!audio.src || audio.src === window.location.href) {
+                console.log("Nema učitane pjesme.");
+                return;
+            }
+            if (audio.paused) {
+                audio.play()
+                    .then(() => { ikonaPlay.className = "bi bi-pause-fill text-black fs-4"; })
+                    .catch(err => console.error("Greška pri reprodukciji:", err));
+            } else {
+                audio.pause();
+                ikonaPlay.className = "bi bi-play-fill text-black fs-4";
+            }
+        }
+
+        gumbPlay.addEventListener('click', (e) => {
+            e.preventDefault();
+            prebaciPlayPause();
+        });
+
+        audio.addEventListener('play', () => {
+            ikonaPlay.className = "bi bi-pause-fill text-black fs-4";
+        });
+
+        audio.addEventListener('pause', () => {
+            ikonaPlay.className = "bi bi-play-fill text-black fs-4";
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const postotak = (audio.currentTime / audio.duration) * 100;
+                progresBar.style.width = postotak + '%';
+                trenutnoVrijemeTxt.textContent = formatirajVrijeme(audio.currentTime);
+            }
+        });
+
+        progresKontejner.addEventListener('click', (e) => {
+            if (!audio.duration) return;
+            const sirina = progresKontejner.clientWidth;
+            const klikX = e.offsetX;
+            audio.currentTime = (klikX / sirina) * audio.duration;
+        });
+
+        glasnocaKontejner.addEventListener('click', (e) => {
+            const sirina = glasnocaKontejner.clientWidth;
+            const klikX = e.offsetX;
+            let novaGlasnoca = klikX / sirina;
+            if (novaGlasnoca < 0) novaGlasnoca = 0;
+            if (novaGlasnoca > 1) novaGlasnoca = 1;
+            audio.volume = novaGlasnoca;
+            glasnocaBar.style.width = (novaGlasnoca * 100) + '%';
+        });
+
+        // KONTROLA STRELICA (NAPRIJED / NATRAG)
+        const gumbNaprijed = document.getElementById('gumb-iduca');
+        const gumbNatrag = document.getElementById('gumb-prethodna');
+
+        function svirajSljedecuPjesmu(smjer = 'naprijed') {
+            const trenutniId = audio.dataset.trenutnaPjesmaId;
+            if (!trenutniId) return;
+
+            const svePjesme = Array.from(document.querySelectorAll('.gumb-sviraj'));
+            if (svePjesme.length <= 1) return;
+
+            const indeksTrenutne = svePjesme.findIndex(redak => redak.getAttribute('data-pjesma-id') === trenutniId);
+            if (indeksTrenutne === -1) return;
+
+            let sljedeciIndeks;
+            if (smjer === 'naprijed') {
+                sljedeciIndeks = (indeksTrenutne + 1) % svePjesme.length;
+            } else {
+                sljedeciIndeks = (indeksTrenutne - 1 + svePjesme.length) % svePjesme.length;
+            }
+
+            svePjesme[sljedeciIndeks].click();
+        }
+
+        if (gumbNaprijed) {
+            gumbNaprijed.addEventListener('click', (e) => {
+                e.preventDefault();
+                svirajSljedecuPjesmu('naprijed');
+            });
+        }
+        if (gumbNatrag) {
+            gumbNatrag.addEventListener('click', (e) => {
+                e.preventDefault();
+                svirajSljedecuPjesmu('natrag');
+            });
+        }
+
+        audio.addEventListener('ended', () => {
+            svirajSljedecuPjesmu('naprijed');
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

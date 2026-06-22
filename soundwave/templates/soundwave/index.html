@@ -1,0 +1,92 @@
+{% extends 'soundwave/base.html' %}
+
+{% block content %}
+<style>
+    .music-player { background-color: #181818; border-top: 1px solid #282828; height: 90px; width: 100%; position: fixed; bottom: 0; left: 0; z-index: 1000; }
+</style>
+
+<h2 class="fw-bold mb-5">Dobrodošao natrag!</h2>
+<h4 class="fw-bold mb-4">Popularne pjesme</h4>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4" id="pjesme-kontejner"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let svePjesme = [];
+    let trenutniIndeks = -1;
+    let isLoopActive = false;
+    let isShuffleActive = false;
+
+    fetch("{% url 'dohvati_pjesme_json' %}")
+        .then(response => response.json())
+        .then(pjesme => {
+            svePjesme = pjesme;
+            const kontejner = document.getElementById('pjesme-kontejner');
+            kontejner.innerHTML = '';
+
+            svePjesme.forEach((pjesma, indeks) => {
+                const kartica = document.createElement('div');
+                kartica.className = 'col';
+                kartica.innerHTML = `
+                    <div class="card song-card p-3 h-100 text-white rounded-3" onclick="pokreniPjesmuPoIndeksu(${indeks})">
+                        <img src="${pjesma.slika_albuma}" class="card-img-top rounded-3 mb-3 shadow" style="aspect-ratio: 1/1; object-fit: cover;" onerror="this.src='https://placehold.co/200?text=Glazba'">
+                        <h6 class="fw-bold mb-1 text-truncate">${pjesma.naslov}</h6>
+                        <p class="text-secondary small mb-0 text-truncate">${pjesma.izvodjac}</p>
+                    </div>
+                `;
+                kontejner.appendChild(kartica);
+            });
+        });
+
+    function pokreniPjesmuPoIndeksu(indeks) {
+        if (indeks < 0 || indeks >= svePjesme.length) return;
+        trenutniIndeks = indeks;
+        const pjesma = svePjesme[trenutniIndeks];
+
+        document.getElementById('player-naslov').innerText = pjesma.naslov;
+        document.getElementById('player-izvodjac').innerText = pjesma.izvodjac;
+        document.getElementById('ukupno-vrijeme').innerText = pjesma.trajanje;
+        document.getElementById('player-slika-kontejner').innerHTML = 
+            `<img src="${pjesma.slika_albuma}" style="width: 56px; height: 56px; object-fit: cover;" class="rounded">`;
+
+        const audio = document.getElementById('glavni-audio');
+        audio.src = pjesma.putanja_audia;
+        audio.dataset.trenutnaPjesmaId = String(pjesma.id);
+        audio.load();
+        audio.play().catch(e => console.error("Greška:", e));
+    }
+
+    document.getElementById('gumb-shuffle').addEventListener('click', () => {
+        isShuffleActive = !isShuffleActive;
+        document.getElementById('gumb-shuffle').classList.toggle('btn-aktivno', isShuffleActive);
+    });
+
+    document.getElementById('gumb-iduca').addEventListener('click', () => {
+        if (svePjesme.length === 0) return;
+        if (isShuffleActive && svePjesme.length > 1) {
+            let noviIndeks;
+            do { noviIndeks = Math.floor(Math.random() * svePjesme.length); } while (noviIndeks === trenutniIndeks);
+            pokreniPjesmuPoIndeksu(noviIndeks);
+        } else {
+            pokreniPjesmuPoIndeksu((trenutniIndeks + 1) % svePjesme.length);
+        }
+    });
+
+    document.getElementById('gumb-prethodna').addEventListener('click', () => {
+        if (svePjesme.length === 0) return;
+        let pIndeks = trenutniIndeks - 1 < 0 ? svePjesme.length - 1 : trenutniIndeks - 1;
+        pokreniPjesmuPoIndeksu(pIndeks);
+    });
+
+    document.getElementById('gumb-loop').addEventListener('click', () => {
+        isLoopActive = !isLoopActive;
+        document.getElementById('glavni-audio').loop = isLoopActive;
+        document.getElementById('gumb-loop').classList.toggle('btn-aktivno', isLoopActive);
+    });
+
+    document.getElementById('glavni-audio').addEventListener('ended', () => {
+        if (!isLoopActive) document.getElementById('gumb-iduca').click();
+    });
+</script>
+{% endblock %}
